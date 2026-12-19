@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Piston Mesher · HEX8 / HEX20</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <aside id="panel">
+        <header class="brand">
+          <div class="brand-kicker">FEA PREPROCESSOR</div>
+          <h1>Piston Mesher</h1>
+          <p>3D hexahedral volume mesh for structural FEA and Craig–Bampton reduction. HEX8 is the default; HEX20, TET4, and TET10 stay available.</p>
+        </header>
+
+        <section>
+          <h2>CAD Input</h2>
+          <label class="field">
+            <span>Built-in preset</span>
+            <select id="preset">
+              <option value="piston">86mm Engine Piston (mbd-rust)</option>
+              <option value="cylinder">Hollow Cylinder</option>
+              <option value="bracket">Cantilever Bracket</option>
+            </select>
+          </label>
+          <div id="drop" class="drop">
+            Drop STL / OBJ here or
+            <label class="file-btn">browse<input id="file" type="file" accept=".stl,.obj" hidden /></label>
+          </div>
+          <div id="source" class="meta">Loading default piston…</div>
+        </section>
+
+        <section>
+          <h2>Meshing Controls</h2>
+          <label class="field">
+            <span>Target element size h <b id="h-val">5.0 mm</b></span>
+            <input id="h" type="range" min="3" max="12" step="0.5" value="5" />
+          </label>
+          <div class="seg" id="order">
+            <button type="button" data-order="HEX8" class="active">HEX8 · C3D8</button>
+            <button type="button" data-order="HEX20">HEX20 · C3D20</button>
+            <button type="button" data-order="TET4">TET4 · C3D4</button>
+            <button type="button" data-order="TET10">TET10 · C3D10</button>
+          </div>
+          <label class="field">
+            <span>Smoothing passes <b id="smooth-val">4</b></span>
+            <input id="smooth" type="range" min="0" max="10" step="1" value="4" />
+          </label>
+          <label class="check"><input id="snap" type="checkbox" checked /> Boundary snapping / conformity</label>
+          <button id="generate" class="primary" type="button">Generate Mesh</button>
+          <div id="progress" class="meta">Idle</div>
+        </section>
+
+        <section>
+          <h2>Boundary Node Sets</h2>
+          <label class="check"><input id="show-crown" type="checkbox" checked /> CROWN <b id="n-crown">0</b></label>
+          <label class="field tight"><span>Crown tolerance <b id="tol-crown-val">1.6 mm</b></span><input id="tol-crown" type="range" min="0.4" max="4" step="0.1" value="1.6" /></label>
+          <label class="check"><input id="show-pin" type="checkbox" checked /> WRIST_PIN <b id="n-pin">0</b></label>
+          <label class="field tight"><span>Pin tolerance <b id="tol-pin-val">1.4 mm</b></span><input id="tol-pin" type="range" min="0.4" max="4" step="0.1" value="1.4" /></label>
+          <label class="check"><input id="show-skirt" type="checkbox" checked /> SKIRT <b id="n-skirt">0</b></label>
+          <label class="field tight"><span>Skirt tolerance <b id="tol-skirt-val">1.5 mm</b></span><input id="tol-skirt" type="range" min="0.4" max="4" step="0.1" value="1.5" /></label>
+        </section>
+
+        <section>
+          <h2>Exports</h2>
+          <div class="export-grid">
+            <button type="button" data-export="inp">CalculiX .inp</button>
+            <button type="button" data-export="msh">Gmsh .msh</button>
+            <button type="button" data-export="vtk">ParaView .vtk</button>
+            <button type="button" data-export="json">MBD/FE .json</button>
+          </div>
+        </section>
+      </aside>
+
+      <main id="viewport-wrap">
+        <div id="toolbar">
+          <div class="seg" id="modes">
+            <button type="button" data-mode="surface" class="active">FE Surface + Edges</button>
+            <button type="button" data-mode="cutaway">Interior Cutaway</button>
+            <button type="button" data-mode="quality">Quality Heatmap</button>
+            <button type="button" data-mode="cad">CAD Overlay</button>
+          </div>
+          <div class="seg" id="views">
+            <button type="button" data-view="iso">Iso</button>
+            <button type="button" data-view="front">Front</button>
+            <button type="button" data-view="side">Side</button>
+            <button type="button" data-view="top">Top</button>
+            <button type="button" data-view="bottom">Bottom</button>
+          </div>
+        </div>
+        <div id="clipbar" class="clipbar hidden">
+          <div class="seg" id="clip-axis">
+            <button type="button" data-axis="0" class="active">X</button>
+            <button type="button" data-axis="1">Y</button>
+            <button type="button" data-axis="2">Z</button>
+          </div>
+          <label>Clip <input id="clip" type="range" min="0" max="100" value="100" /></label>
+        </div>
+        <canvas id="viewport"></canvas>
+        <div id="hud">
+          <div class="hud-title">MESH QUALITY</div>
+          <div class="hud-grid">
+            <span>Nodes</span><b id="hud-nodes">—</b>
+            <span>Elements</span><b id="hud-elems">—</b>
+            <span>DOF</span><b id="hud-dof">—</b>
+            <span>Volume</span><b id="hud-vol">—</b>
+            <span>Vol. error</span><b id="hud-err">—</b>
+            <span id="hud-q-label">Min / mean SJ</span><b id="hud-q">—</b>
+            <span>Inverted</span><b id="hud-inv">—</b>
+            <span>Build</span><b id="hud-ms">—</b>
+          </div>
+          <div id="hist" class="hist"></div>
+        </div>
+        <div id="status" class="status">Initialising WASM mesher…</div>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
