@@ -1,0 +1,17 @@
+{
+  "name": "piston-mesher-core",
+  "type": "module",
+  "description": "3D FE mesher for piston CAD surfaces (HEX8/HEX20/TET4/TET10), native and WASM",
+  "version": "0.1.0",
+  "license": "MIT",
+  "files": [
+    "piston_mesher_core_bg.wasm",
+    "piston_mesher_core.js",
+    "piston_mesher_core.d.ts"
+  ],
+  "main": "piston_mesher_core.js",
+  "types": "piston_mesher_core.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}

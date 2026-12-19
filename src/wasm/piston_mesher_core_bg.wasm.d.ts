@@ -1,0 +1,32 @@
+/* tslint:disable */
+/* eslint-disable */
+export const memory: WebAssembly.Memory;
+export const __wbg_mesherengine_free: (a: number, b: number) => void;
+export const mesherengine_cad_indices: (a: number) => [number, number];
+export const mesherengine_cad_positions: (a: number) => [number, number];
+export const mesherengine_cell_corners: (a: number) => [number, number];
+export const mesherengine_corners_per_cell: (a: number) => number;
+export const mesherengine_crown_ids: (a: number) => [number, number];
+export const mesherengine_export_inp: (a: number) => [number, number, number, number];
+export const mesherengine_export_json: (a: number) => [number, number, number, number];
+export const mesherengine_export_msh: (a: number) => [number, number, number, number];
+export const mesherengine_export_vtk: (a: number) => [number, number, number, number];
+export const mesherengine_generate: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+export const mesherengine_load_bytes: (a: number, b: number, c: number, d: number, e: number) => [number, number];
+export const mesherengine_load_preset: (a: number, b: number, c: number) => [number, number];
+export const mesherengine_new: () => number;
+export const mesherengine_positions: (a: number) => [number, number];
+export const mesherengine_quality_values: (a: number) => [number, number];
+export const mesherengine_skirt_ids: (a: number) => [number, number];
+export const mesherengine_source_name: (a: number) => [number, number];
+export const mesherengine_stats_json: (a: number) => [number, number];
+export const mesherengine_surface_indices: (a: number) => [number, number];
+export const mesherengine_tet_corners: (a: number) => [number, number];
+export const mesherengine_update_node_sets: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+export const mesherengine_wrist_ids: (a: number) => [number, number];
+export const __wbindgen_free: (a: number, b: number, c: number) => void;
+export const __wbindgen_malloc: (a: number, b: number) => number;
+export const __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
+export const __wbindgen_externrefs: WebAssembly.Table;
+export const __externref_table_dealloc: (a: number) => void;
+export const __wbindgen_start: () => void;
