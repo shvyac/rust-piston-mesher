@@ -6,6 +6,17 @@ The app loads a built-in 86 mm `mbd-rust` engine piston (bore 86 mm, OD 85.9 mm,
 
 The hex mesher builds a Cartesian grid, classifies interior cells, repairs non-pillowable voxel contacts, inserts a boundary pillow layer when it stays valid, then smooths and projects boundary nodes onto the CAD surface with a positive scaled-Jacobian guard.
 
+## System Architecture
+
+![Rust CAE/MBD Whole-System Architecture](docs/figures/whole_system_architecture.svg)
+
+This repository is part of a four-repository Rust CAE/MBD suite:
+
+1. [rust-piston-cad](https://github.com/shvyac/rust-piston-cad) — Stage 1 — 3D parametric CAD
+2. **[rust-piston-mesher](https://github.com/shvyac/rust-piston-mesher)** (this repository) — Stage 2 — 3D hexahedral / tetrahedral mesher
+3. [mbd-rust](https://github.com/shvyac/mbd-rust) — Stage 3 — 3D FE Craig–Bampton reduction and MBD solver
+4. [rust-piston-post](https://github.com/shvyac/rust-piston-post) — Stage 4 — 3D CAE/MBD post-processor
+
 ## Run
 
 ```bash
