@@ -4,6 +4,8 @@ Rust + WebAssembly 3D volumetric finite-element mesher for piston CAD surfaces.
 
 The app loads a built-in 86 mm `mbd-rust` engine piston (bore 86 mm, OD 85.9 mm, skirt height 55 mm, compression height 32 mm, 20 mm wrist-pin bore, ring grooves, under-crown cavity, slipper cutouts) and generates a positive-volume all-hex mesh by default. **HEX8** (`C3D8`) is selected on load. **HEX20** (`C3D20`), **TET4** (`C3D4`), and **TET10** (`C3D10`) remain available for structural FEA and Craig–Bampton reduction.
 
+When Piston CAD and Piston Mesher are served from the same origin, **Sync from CAD** and **Auto-sync from CAD** pull the latest watertight STL from the shared IndexedDB handoff (`cae-suite-sync-v1` / `handoff` / `cad-to-mesher`) and remesh. Live updates arrive on `BroadcastChannel("cae-suite-sync-v1")`.
+
 The hex mesher builds a Cartesian grid, classifies interior cells, repairs non-pillowable voxel contacts, inserts a boundary pillow layer when it stays valid, then smooths and projects boundary nodes onto the CAD surface with a positive scaled-Jacobian guard.
 
 ## System Architecture
