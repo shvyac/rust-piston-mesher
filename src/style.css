@@ -41,6 +41,32 @@ select { width: 100%; padding: 7px 8px; }
 .drop.hot { border-color: var(--amber); color: var(--text); }
 .file-btn { color: var(--cyan); cursor: pointer; }
 .meta { margin-top: 8px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cad-sync { margin-top: 10px; }
+.cad-sync-row { display: flex; gap: 8px; align-items: center; }
+#sync-from-cad {
+  flex: 1;
+  padding: 7px 8px;
+  cursor: pointer;
+}
+#sync-from-cad.needs-sync {
+  border-color: var(--amber);
+  color: #f3d48a;
+  background: #2a2418;
+}
+#open-cad { color: var(--cyan); text-decoration: none; white-space: nowrap; font-size: 12px; }
+.badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #8a6a2a;
+  color: #f3d48a;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+.badge.hidden { display: none; }
+#cad-sync-status { margin-top: 4px; font-size: 12px; }
 .seg { display: flex; gap: 4px; margin-bottom: 10px; flex-wrap: wrap; }
 .seg button, .export-grid button, .primary {
   padding: 7px 8px;

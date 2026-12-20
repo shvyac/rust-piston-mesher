@@ -30,6 +30,17 @@
             Drop STL / OBJ here or
             <label class="file-btn">browse<input id="file" type="file" accept=".stl,.obj" hidden /></label>
           </div>
+          <div class="cad-sync">
+            <div class="cad-sync-row">
+              <button id="sync-from-cad" type="button">
+                Sync from CAD
+                <span id="cad-update-badge" class="badge hidden">New CAD update</span>
+              </button>
+              <a id="open-cad" href="../piston-cad/" target="_blank" rel="noopener">Open CAD ↗</a>
+            </div>
+            <label class="check"><input id="auto-sync-cad" type="checkbox" checked /> Auto-sync from CAD</label>
+            <div id="cad-sync-status" class="meta">Waiting for Piston CAD…</div>
+          </div>
           <div id="source" class="meta">Loading default piston…</div>
         </section>
 

@@ -1,5 +1,17 @@
 import init, { MesherEngine } from "./wasm/piston_mesher_core.js";
 import { Viewport, type DisplayMode } from "./viewport";
+import {
+  formatSyncTime,
+  getSyncChannel,
+  isCadUpdatedMessage,
+  postMesherRequestCad,
+  readAutoSyncPreference,
+  readCadToMesherRecord,
+  readCadToMesherRecordWithRetry,
+  stlBytesToUint8Array,
+  writeAutoSyncPreference,
+  type CadToMesherRecord,
+} from "./cad-sync";
 
 type Stats = {
   nodes: number;
@@ -27,6 +39,10 @@ const progressEl = document.querySelector("#progress")!;
 let engine: MesherEngine | null = null;
 let order = "HEX8";
 let mode: DisplayMode = "surface";
+let autoSyncFromCad = true;
+let lastAppliedCadTimestamp = 0;
+let pendingCadRecord: CadToMesherRecord | null = null;
+let engineChain: Promise<void> = Promise.resolve();
 
 function $(id: string) {
   return document.getElementById(id)!;
@@ -36,20 +52,54 @@ function setStatus(text: string) {
   statusEl.textContent = text;
 }
 
+function setCadSyncStatus(text: string) {
+  $("cad-sync-status").textContent = text;
+}
+
+function setCadUpdateBadge(visible: boolean) {
+  $("cad-update-badge").classList.toggle("hidden", !visible);
+  $("sync-from-cad").classList.toggle("needs-sync", visible);
+}
+
+function runExclusive(task: () => Promise<void>): Promise<void> {
+  const run = engineChain.then(task, task);
+  engineChain = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
 async function boot() {
   await init();
   engine = new MesherEngine();
+  autoSyncFromCad = readAutoSyncPreference();
+  ($("auto-sync-cad") as HTMLInputElement).checked = autoSyncFromCad;
   $("source").textContent = engine.source_name();
   bindUi();
+  bindCadSync();
+  const record = await readCadToMesherRecord();
+  if (record && autoSyncFromCad) {
+    await applyCadRecord(record);
+    return;
+  }
+  if (record && !autoSyncFromCad) {
+    setCadUpdateBadge(true);
+    setCadSyncStatus("New CAD update available");
+  } else {
+    setCadSyncStatus("Waiting for Piston CAD…");
+  }
   await generate();
 }
 
 function bindUi() {
   $("preset").addEventListener("change", async (e) => {
     const name = (e.target as HTMLSelectElement).value;
-    engine!.load_preset(name);
-    $("source").textContent = engine!.source_name();
-    await generate();
+    await runExclusive(async () => {
+      engine!.load_preset(name);
+      $("source").textContent = engine!.source_name();
+      await generateNow();
+    });
   });
 
   const file = $("file") as HTMLInputElement;
@@ -87,6 +137,17 @@ function bindUi() {
   });
 
   $("generate").addEventListener("click", () => generate());
+
+  $("sync-from-cad").addEventListener("click", () => {
+    void syncFromCad();
+  });
+  $("auto-sync-cad").addEventListener("change", () => {
+    autoSyncFromCad = ($("auto-sync-cad") as HTMLInputElement).checked;
+    writeAutoSyncPreference(autoSyncFromCad);
+    if (autoSyncFromCad && $("sync-from-cad").classList.contains("needs-sync")) {
+      void syncFromCad();
+    }
+  });
 
   for (const id of ["tol-crown", "tol-pin", "tol-skirt"]) {
     $(id).addEventListener("input", () => {
@@ -130,12 +191,79 @@ function bindUi() {
 
 async function loadFile(file: File) {
   const buf = new Uint8Array(await file.arrayBuffer());
-  engine!.load_bytes(buf, file.name);
-  $("source").textContent = engine!.source_name();
-  await generate();
+  await runExclusive(async () => {
+    engine!.load_bytes(buf, file.name);
+    $("source").textContent = engine!.source_name();
+    await generateNow();
+  });
+}
+
+function bindCadSync() {
+  const channel = getSyncChannel();
+  if (!channel) return;
+  channel.onmessage = (event: MessageEvent) => {
+    if (!isCadUpdatedMessage(event.data)) return;
+    void onCadUpdated(event.data.timestamp);
+  };
+}
+
+async function onCadUpdated(timestamp?: number) {
+  if (typeof timestamp === "number" && timestamp > 0 && timestamp <= lastAppliedCadTimestamp) {
+    return;
+  }
+  if (!autoSyncFromCad) {
+    setCadUpdateBadge(true);
+    setCadSyncStatus("New CAD update available");
+    return;
+  }
+  const record = await readCadToMesherRecordWithRetry();
+  if (!record) {
+    setCadSyncStatus("Waiting for Piston CAD…");
+    return;
+  }
+  await applyCadRecord(record);
+}
+
+async function syncFromCad() {
+  const record = await readCadToMesherRecord();
+  if (!record) {
+    postMesherRequestCad();
+    setCadSyncStatus("Waiting for Piston CAD…");
+    const waited = await readCadToMesherRecordWithRetry(12, 80);
+    if (waited) await applyCadRecord(waited);
+    return;
+  }
+  postMesherRequestCad();
+  await applyCadRecord(record);
+}
+
+async function applyCadRecord(record: CadToMesherRecord) {
+  pendingCadRecord = record;
+  await runExclusive(async () => {
+    const next = pendingCadRecord;
+    pendingCadRecord = null;
+    if (!next || !engine) return;
+    try {
+      engine.load_bytes(stlBytesToUint8Array(next.stlBytes), next.filename);
+      $("source").textContent = engine.source_name();
+      lastAppliedCadTimestamp = next.timestamp;
+      setCadUpdateBadge(false);
+      setCadSyncStatus(`Synced from Piston CAD (${formatSyncTime(next.timestamp)})`);
+      await generateNow();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setCadSyncStatus(`CAD sync failed: ${msg}`);
+      setStatus("CAD sync failed");
+      console.error(err);
+    }
+  });
 }
 
 async function generate() {
+  await runExclusive(() => generateNow());
+}
+
+async function generateNow() {
   if (!engine) return;
   const h = Number(($("h") as HTMLInputElement).value);
   const smooth = Number(($("smooth") as HTMLInputElement).value);
